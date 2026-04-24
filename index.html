@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Curso Online</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+<style>
+* {margin:0;padding:0;box-sizing:border-box;}
+
+body {
+    font-family: 'Roboto', sans-serif;
+    background: #f5f6f7;
+    color: #222;
+}
+
+header {
+    background: #2c3e50;
+    padding: 20px;
+    color: #fff;
+    text-align: center;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 30px auto;
+    padding: 0 15px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 25px;
+}
+
+.card {
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    transition: 0.3s;
+    position: relative;
+    cursor: pointer;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+}
+
+.video {
+    width: 100%;
+    height: 180px;
+    background: #000;
+    position: relative;
+}
+
+.video video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* PROGRESSO */
+.progress {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 5px;
+    background: #ddd;
+}
+
+.progress-bar {
+    height: 100%;
+    width: 0%;
+    background: #27ae60;
+}
+
+/* CHECK */
+.check {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: #27ae60;
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 50%;
+    font-weight: bold;
+    display: none;
+    z-index: 2;
+}
+
+.content {
+    padding: 15px;
+}
+
+.badge {
+    background: #3498db;
+    color: #fff;
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 6px;
+}
+
+.badge.concluido {
+    background: #27ae60;
+}
+
+.content h3 {
+    font-size: 16px;
+    margin: 8px 0;
+}
+
+.content p {
+    font-size: 14px;
+    color: #666;
+}
+
+/* MODAL */
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.98);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    z-index: 9999;
+}
+
+.modal video {
+    width: 90%;
+    max-width: 900px;
+}
+
+.fechar {
+    margin-top: 10px;
+    padding: 10px 20px;
+    background: red;
+    color: #fff;
+    border: none;
+}
+
+body.modal-open .container {
+    filter: blur(8px);
+    opacity: 0.3;
+}
+
+@media (max-width:600px){
+    .video {height:200px;}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Curso Completo</h1>
+</header>
+
+<div class="container">
+<div class="grid" id="grid"></div>
+</div>
+
+<div class="modal" id="modal">
+    <video id="player" controls></video>
+    <button class="fechar" onclick="fechar()">Fechar</button>
+</div>
+
+<script>
+const grid = document.getElementById("grid");
+
+// BASE DO CLOUDFLARE
+const base = "https://pub-918f97a9bee64a17bc7dfdab32ab80d9.r2.dev/videos/";
+
+// GERAR 8 VÍDEOS
+for(let i=1;i<=8;i++){
+    grid.innerHTML += `
+    <div class="card" onclick="abrir('video${i}')">
+        <div class="check" id="check-video${i}">✔</div>
+        <div class="video">
+            <video src="${base}video${i}.mp4"></video>
+            <div class="progress">
+                <div class="progress-bar" id="bar-video${i}"></div>
+            </div>
+        </div>
+        <div class="content">
+            <span class="badge" id="badge-video${i}">Aula ${i}</span>
+            <h3>Vídeo ${i}</h3>
+            <p>Descrição da aula ${i}</p>
+        </div>
+    </div>`;
+}
+
+let videoAtual = "";
+const player = document.getElementById("player");
+
+function abrir(id){
+    videoAtual = id;
+    player.src = base + id + ".mp4";
+
+    const tempo = localStorage.getItem(id);
+    if(tempo) player.currentTime = tempo;
+
+    document.getElementById("modal").style.display = "flex";
+    document.body.classList.add("modal-open");
+    document.body.style.overflow = "hidden";
+
+    player.play();
+}
+
+player.addEventListener("timeupdate", () => {
+    if(!videoAtual) return;
+
+    localStorage.setItem(videoAtual, player.currentTime);
+
+    const porcentagem = (player.currentTime / player.duration) * 100;
+
+    const barra = document.getElementById("bar-" + videoAtual);
+    if(barra) barra.style.width = porcentagem + "%";
+
+    if(porcentagem > 90){
+        localStorage.setItem(videoAtual+"_done", "true");
+
+        document.getElementById("check-"+videoAtual).style.display="block";
+        document.getElementById("badge-"+videoAtual).classList.add("concluido");
+    }
+});
+
+window.onload = () => {
+    for(let i=1;i<=8;i++){
+        const id="video"+i;
+
+        if(localStorage.getItem(id+"_done")){
+            document.getElementById("check-"+id).style.display="block";
+            document.getElementById("badge-"+id).classList.add("concluido");
+        }
+    }
+}
+
+function fechar(){
+    player.pause();
+    document.getElementById("modal").style.display="none";
+    document.body.classList.remove("modal-open");
+    document.body.style.overflow = "auto";
+}
+</script>
+
+</body>
+</html>
